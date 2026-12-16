@@ -1,0 +1,60 @@
+name: CI - Test
+
+# GitHub-hosted runners only. Every step runs the same command as a laptop
+# (npm test, npm test in mqtt-qos), so a red run is reproduced locally with the
+# command from its log.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Simulation & MQTT tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mqtt-qos/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix mqtt-qos
+
+      # The MQTT integration tests in mqtt-qos/ need a live broker, so they run
+      # in the next step; everything else is a plain unit test.
+      - name: Simulation unit tests
+        run: npm test
+
+      - name: Start MQTT broker
+        run: docker compose -f mqtt-qos/docker-compose.mqtt.yml up -d
+
+      - name: MQTT QoS tests
+        run: npm test --prefix mqtt-qos
+
+      - name: Stop MQTT broker
+        if: always()
+        run: docker compose -f mqtt-qos/docker-compose.mqtt.yml down
