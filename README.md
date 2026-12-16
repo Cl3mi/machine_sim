@@ -1,5 +1,7 @@
 # PlantSim PoC — Multi-Machine Production Line Simulation
 
+[![CI](https://github.com/Cl3mi/machine_sim/actions/workflows/ci.yml/badge.svg)](https://github.com/Cl3mi/machine_sim/actions/workflows/ci.yml)
+
 A self-contained, browser-based teaching tool for university students learning
 **Tecnomatix PlantSim** concepts and Industry 4.0 connectivity protocols. The
 core is a production line — Source → 4 Machines → Sink — running as a
